@@ -37,10 +37,12 @@ if not df.empty:
     col3, col4 = st.columns(2)
     col3.metric("Principal Fator", df_filtered["fator_nome"].value_counts().idxmax())
 
-    
+    year_counts = df_filtered['ocorrencia_dia'].dt.year.value_counts()
+    most_common_year = year_counts.idxmax()
+    year_count = year_counts.max()          
     col4.metric(
-        "data com mais Ocorrências",
-        f"{df_filtered['ocorrencia_dia'].value_counts().idxmax().date()} ({df_filtered['ocorrencia_dia'].value_counts().max()} ocorrências)",
+        "Ano com mais ocorrências",
+        f"{most_common_year} ({year_count} ocorrências)",
     )
 
     st.markdown("---")
