@@ -1,61 +1,65 @@
-
 import streamlit as st
-from data_loader import load_data 
+from data_loader import load_data
 
-st.set_page_config(
-    layout="wide",
-    page_title="Ocorrências Aéreas"
-)
+st.set_page_config(layout="wide", page_title="Ocorrências Aéreas")
 
-df = load_data()
+df = load_data().drop_duplicates(subset=['codigo_ocorrencia'])
 
 if not df.empty:
-
     st.title("✈️ Painel de Ocorrências Aéreas")
     st.markdown("Análise interativa de ocorrências aeronáuticas no Brasil.")
 
     st.sidebar.header("Filtros Interativos")
 
-    classificacao = st.sidebar.multiselect(
+    classification = st.sidebar.multiselect(
         "Selecione a Classificação",
-        options=df['ocorrencia_classificacao'].unique(),
-        default=df['ocorrencia_classificacao'].unique()
+        options=df["ocorrencia_classificacao"].unique(),
+        default=df["ocorrencia_classificacao"].unique(),
     )
 
-    ufs_disponiveis = sorted(df['ocorrencia_uf'].unique())
-    uf_selecionada = st.sidebar.multiselect(
-        "Selecione a(s) UF(s)",
-        options=ufs_disponiveis,
-        default=ufs_disponiveis
+    available_states = sorted(df["ocorrencia_uf"].unique())
+    selected_state = st.sidebar.multiselect(
+        "Selecione a(s) UF(s)", options=available_states, default=available_states
     )
 
-    df_filtrado = df[
-        (df['ocorrencia_classificacao'].isin(classificacao)) &
-        (df['ocorrencia_uf'].isin(uf_selecionada))
+    df_filtered = df[
+        (df["ocorrencia_classificacao"].isin(classification))
+        & (df["ocorrencia_uf"].isin(selected_state))
     ]
 
     st.header("Visão Geral")
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Total de Ocorrências", df_filtrado.shape[0])
-    col2.metric("Total de Acidentes", df_filtrado[df_filtrado['ocorrencia_classificacao'] == 'ACIDENTE'].shape[0])
-    col3.metric("Principal Fator", df_filtrado['fator_nome'].value_counts().idxmax())
+    col1, col2 = st.columns(2)
+    col1.metric("Total de Ocorrências", df_filtered.shape[0])
+    col2.metric(
+        "Total de Acidentes",
+        df_filtered[df_filtered["ocorrencia_classificacao"] == "ACIDENTE"].shape[0],
+    )
+    col3, col4 = st.columns(2)
+    col3.metric("Principal Fator", df_filtered["fator_nome"].value_counts().idxmax())
+
+    
+    col4.metric(
+        "data com mais Ocorrências",
+        f"{df_filtered['ocorrencia_dia'].value_counts().idxmax().date()} ({df_filtered['ocorrencia_dia'].value_counts().max()} ocorrências)",
+    )
 
     st.markdown("---")
 
     st.header("Análises Visuais")
-    
-    col_graf1, col_graf2 = st.columns(2)
-    
-    with col_graf1:
+
+    col_chart1, col_chart2 = st.columns(2)
+
+    with col_chart1:
         st.subheader("Ocorrências por Estado (UF)")
-        st.bar_chart(df_filtrado['ocorrencia_uf'].value_counts())
+        st.bar_chart(df_filtered["ocorrencia_uf"].value_counts())
 
-    with col_graf2:
+    with col_chart2:
         st.subheader("Top 10 Fatores Contribuintes")
-        st.bar_chart(df_filtrado['fator_nome'].value_counts().head(10))
-
+        st.bar_chart(df_filtered["fator_nome"].value_counts().head(10))
     st.header("Dados Detalhados (Filtrados)")
-    st.dataframe(df_filtrado.head(100))
+    st.dataframe(df_filtered.head(100))
 
 else:
-    st.error("Não foi possível carregar os dados. Verifique os arquivos CSV na pasta 'data'.")
+    st.error(
+        "Não foi possível carregar os dados. Verifique os arquivos CSV na pasta 'data'."
+    )

@@ -1,5 +1,3 @@
-# src/aerodash/data_loader.py
-
 import pandas as pd
 import streamlit as st
 
